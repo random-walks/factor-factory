@@ -12,11 +12,13 @@ of them requires a major bump post-1.0.
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-12-06
+
 Fixes DiD standard errors: `cluster=` was silently ignored by `cs`,
 `sa` and `bjs`, and misapplied by `twfe` (see Fixed). Also carries an
 alignment pass against upstream jellycell v1.4.0. Jellycell
-1.3.2–1.3.5 closed every one of the original `#10–#15` upstream issues our `factor_factory.jellycell`
-shims were built around; 1.4.0 added a generic `jellycell.tearsheets`
+1.3.2–1.3.5 closed every one of the original `#10–#15` upstream
+issues our `factor_factory.jellycell` shims were built around; 1.4.0 added a generic `jellycell.tearsheets`
 in-notebook API orthogonal to our five-template showcase renderers.
 Pin floor raised from `>=1.3.5` to `>=1.4.0` so scaffolded projects
 can rely on the new upstream API being available.
@@ -646,7 +648,8 @@ First stable release; first PyPI publication.
 - LICENSE (MIT), `pyproject.toml` placeholder, `README.md`,
   `AGENTS.md`, `CLAUDE.md` (delegating to AGENTS.md).
 
-[unreleased]: https://github.com/random-walks/factor-factory/compare/v1.0.3...HEAD
+[unreleased]: https://github.com/random-walks/factor-factory/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/random-walks/factor-factory/compare/v1.0.3...v1.1.0
 [1.0.3]: https://github.com/random-walks/factor-factory/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/random-walks/factor-factory/compare/v1.0.0...v1.0.2
 [1.0.1]: https://github.com/random-walks/factor-factory/compare/v1.0.0...v1.0.1
