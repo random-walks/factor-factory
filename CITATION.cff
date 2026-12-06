@@ -9,7 +9,7 @@ type: software
 authors:
   - name: Blaise Albis-Burdige
 repository-code: https://github.com/random-walks/factor-factory
-url: https://factor-factory.readthedocs.io
+url: https://github.com/random-walks/factor-factory
 license: MIT
 keywords:
   - panel-data
