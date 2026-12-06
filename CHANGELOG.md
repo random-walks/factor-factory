@@ -76,6 +76,16 @@ can rely on the new upstream API being available.
   `deps-no-comma` lint rule.
 - Same wrong-form example in
   `docs/og_context/03_specs/jellycell_integration.md` §Conventions.
+- **pandas 3 compatibility.** A fresh `pip install` now resolves
+  pandas 3.x, which the `pandas>=2.2` floor allows. Two problems
+  showed up with it. `engines.did.twfe` no longer type-checks under
+  pandas-stubs 3.x, because `float()` was called on a `Series.iloc`
+  scalar; it now goes through `.to_numpy()`, with no change in
+  behaviour. The batch-11 test helpers no longer call
+  `DataFrame.sort_index(inplace=True)`, which pandas 3.1 deprecates
+  through `Pandas4Warning`, and the test suite treats warnings as
+  errors. The test suite and mypy pass on both pandas 2.3.x (the
+  lock) and 3.1.x. pandas is not capped.
 
 ### Docs
 

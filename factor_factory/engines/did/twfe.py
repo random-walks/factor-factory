@@ -65,10 +65,12 @@ class TwfeEngine:
 
         att = float(result.params[treatment])
         se = float(result.std_errors[treatment])
-        ci = result.conf_int().loc[treatment]
-        # linearmodels uses 'lower'/'upper' column names
-        lo = float(ci.iloc[0])
-        hi = float(ci.iloc[1])
+        # linearmodels uses 'lower'/'upper' column names. Go through
+        # .to_numpy() so the scalars type-check under both pandas-stubs 2.x
+        # and 3.x (3.x types Series.iloc[int] as `Any | Series`).
+        ci = result.conf_int().loc[treatment].to_numpy()
+        lo = float(ci[0])
+        hi = float(ci[1])
         p = float(result.pvalues[treatment])
         n = int(result.nobs)
 
