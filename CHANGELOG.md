@@ -12,9 +12,10 @@ of them requires a major bump post-1.0.
 
 ## [Unreleased]
 
-Alignment pass against upstream jellycell v1.4.0 — consumer-stable,
-no public-API changes. Jellycell 1.3.2–1.3.5 closed every one of the
-original `#10–#15` upstream issues our `factor_factory.jellycell`
+Fixes DiD standard errors: `cluster=` was silently ignored by `cs`,
+`sa` and `bjs`, and misapplied by `twfe` (see Fixed). Also carries an
+alignment pass against upstream jellycell v1.4.0. Jellycell
+1.3.2–1.3.5 closed every one of the original `#10–#15` upstream issues our `factor_factory.jellycell`
 shims were built around; 1.4.0 added a generic `jellycell.tearsheets`
 in-notebook API orthogonal to our five-template showcase renderers.
 Pin floor raised from `>=1.3.5` to `>=1.4.0` so scaffolded projects
@@ -63,6 +64,51 @@ can rely on the new upstream API being available.
 
 ### Fixed
 
+- **`cluster=` was silently ignored by three of the four DiD engines.**
+  In 1.0.3 and earlier, `engines.did` engines `cs` (Callaway-Sant'Anna),
+  `sa` (Sun-Abraham) and `bjs` (Borusyak-Jaravel-Spiess) accepted
+  `cluster=` and ignored it, and `twfe` clustered by unit whatever
+  column was named. Two engines also had SEs that were wrong even at
+  the unit level: `bjs` reported `std(gaps)/sqrt(n_treated_cells)`,
+  which treats treated cells as independent and ignores imputation
+  error, and `sa` combined event-time SEs as if the event-time
+  estimates were independent. Point estimates are unchanged. SEs, CIs
+  and p-values change, usually upwards. **Re-run any analysis that set
+  `cluster=` with `cs`, `sa` or `bjs`, used `bjs` or `sa` SEs at all, or
+  passed a non-unit column to `twfe`.** Now:
+  - `twfe`: `cluster="unit_id"` / `"period"` / any column clusters on
+    that level via `linearmodels`. `cluster=None` is unchanged
+    (heteroskedasticity-robust).
+  - `bjs`: the BJS (2024) Theorem 3 conservative cluster-robust
+    variance, with leave-own-cluster-out cohort x period averages
+    (Appendix A.6; `leave_out=False` turns that off). `cluster=None`
+    clusters by unit, as Stata's `did_imputation` does. The FE step is
+    solved from count-based normal equations, so no dummy matrix is
+    built.
+  - `cs`: `None` / `"unit_id"` keeps the upstream `differences`
+    unit-level influence-function SE. Any other column sums the
+    aggregated influence function within clusters (`G/(G-1)`
+    correction); units must nest in clusters. `differences`' own
+    `cluster_var` path fails on current pandas/numpy, so it is not used.
+  - `sa`: the ATT is still the equal-weight average of post-treatment
+    event-time effects, now with its SE from the joint influence
+    function (`differences` `overall=True` event aggregation),
+    clustered as for `cs`.
+  - An unknown `cluster=` column raises `ValueError` for every DiD
+    engine.
+  - Validation, 1,000-draw Monte Carlo with cluster-correlated errors
+    and 30 clusters, coverage of the nominal 95% CI (old → new):
+    `bjs` 0.41 → 0.93, `cs` 0.78 → 0.94, `sa` 0.56 → 0.92,
+    `twfe` 0.85 → 0.95. With 80 clusters all four reach 0.94-0.96. With
+    independent errors and default (unit-level) SEs, `bjs` goes from
+    0.68 to 0.95 and `sa` from 0.73 to 0.93. Full tables in
+    `docs/cookbook/did-standard-errors.md`.
+- **Engines that cannot cluster now say so.** `engines.sdid`
+  (jackknife / placebo SEs are unit-level by construction) raises
+  `ValueError` on any `cluster=` other than `None` / `"unit_id"`.
+  `engines.survival` `kaplan_meier` warns that it ignores `cluster=`.
+  `cox_ph`, `panel_reg` (pyfixest) and `rdd` (rdrobust) already
+  passed `cluster=` through and are unchanged.
 - **Scaffold template `deps=` tag bug**
   (`factor_factory/jellycell/notebooks/_templates/01_load.py`). The
   tearsheets cell emitted `tags=["jc.step", "deps=did,trends"]`,
@@ -89,6 +135,14 @@ can rely on the new upstream API being available.
 
 ### Docs
 
+- New `docs/cookbook/did-standard-errors.md`: what each DiD engine's
+  SE is for each `cluster=` value, and the Monte Carlo coverage table.
+  `did-twfe.md` and `did-callaway-santanna.md` corrected: they used a
+  non-existent `method=` argument and `event_time_agg=` option, and
+  the CS page claimed `differences` picked up a cluster column on its
+  own.
+- `engines.did.estimate` docstring documents `cluster=` per engine and
+  drops a stale "v0.2+" reference.
 - `docs/jellycell-integration.md` rewritten to:
   - Lead with the ergonomic value (per-cell import helper,
     path-only figure convenience, five-template scaffolder) rather

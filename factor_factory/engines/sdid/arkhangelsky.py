@@ -88,6 +88,16 @@ class SyntheticDidEngine:
             raise ValueError(
                 "SyntheticDidEngine requires panel.treatment_events to identify the treated block."
             )
+        if cluster is not None and cluster != "unit_id":
+            # The jackknife / placebo SEs resample whole units, so they are
+            # unit-level by construction. A coarser cluster is not supported;
+            # refuse rather than silently report unit-level SEs.
+            raise ValueError(
+                f"SyntheticDidEngine does not support cluster={cluster!r}: its "
+                "jackknife and placebo SEs are computed at the unit level. Pass "
+                "cluster=None (or 'unit_id'), or aggregate the panel to the "
+                "cluster level before fitting."
+            )
         if panel.period_kind not in ("timestamp", "integer"):
             raise ValueError(
                 "SDID requires period_kind in {'timestamp', 'integer'}; got "

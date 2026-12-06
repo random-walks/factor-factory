@@ -7,6 +7,7 @@ Association, 53(282), 457–481.
 
 from __future__ import annotations
 
+import warnings
 from typing import Any
 
 import pandas as pd
@@ -44,6 +45,14 @@ class KaplanMeierEngine:
                 "Install via `pip install factor-factory[survival]`."
             ) from exc
 
+        if cluster is not None:
+            warnings.warn(
+                f"KaplanMeierEngine ignores cluster={cluster!r}: the survival-curve "
+                "CIs are Greenwood (independent subjects). Use cox_ph for "
+                "cluster-robust inference.",
+                UserWarning,
+                stacklevel=2,
+            )
         df = _flatten_to_subject_table(panel, duration_col, event_col)
         durations = df[duration_col].astype(float)
         events = df[event_col].astype(int)

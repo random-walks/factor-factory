@@ -20,8 +20,8 @@ panel = Panel.from_records(
     outcome_col="complaint_count",
 )
 
-result = estimate(panel, method="twfe", cluster="unit_id")
-print(result.summary_table())
+results = estimate(panel, methods=("twfe",), cluster="unit_id")
+print(results.summary_table())
 ```
 
 ## When to use TWFE
@@ -32,15 +32,15 @@ print(result.summary_table())
 
 ## When NOT to use TWFE
 
-- **Staggered rollout** → use `method="cs"` (Callaway-Sant'Anna) or `method="sa"` (Sun-Abraham, Batch 6). TWFE under staggered adoption has the Goodman-Bacon bias; forbidden comparisons contaminate the ATT.
+- **Staggered rollout** → use `methods=("cs",)` (Callaway-Sant'Anna), `("sa",)` (Sun-Abraham) or `("bjs",)` (Borusyak-Jaravel-Spiess). TWFE under staggered adoption has the Goodman-Bacon bias; forbidden comparisons contaminate the ATT.
 - **Heterogeneous treatment effects across cohorts** → same as above.
-- **Many treated units with heterogeneous trends** → `method="sdid"` (Synthetic DiD).
+- **Many treated units with heterogeneous trends** → Synthetic DiD (`factor_factory.engines.sdid`).
 
 See the [Callaway-Sant'Anna cookbook](did-callaway-santanna.md) for the staggered-rollout pattern.
 
 ## Clustered standard errors
 
-Pass `cluster=<column-name>` to cluster at the unit level (default) or any other panel column (e.g. `cluster="state"` for state-level clustering in a county-level panel).
+`cluster=None` (the default) gives heteroskedasticity-robust SEs, not clustered ones. Pass `cluster="unit_id"` to cluster by unit, `cluster="period"` to cluster by period, or any other panel column (e.g. `cluster="state"` in a county-level panel). Before 1.1.0, every non-`None` value clustered by unit, whatever column was named. See [DiD standard errors](did-standard-errors.md).
 
 ## References
 
