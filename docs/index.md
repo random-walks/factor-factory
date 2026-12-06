@@ -41,6 +41,7 @@ jellycell-integration
 
 cookbook/did-twfe
 cookbook/did-callaway-santanna
+cookbook/did-standard-errors
 cookbook/survival-km
 cookbook/survival-cox
 cookbook/event-study-market-adjusted

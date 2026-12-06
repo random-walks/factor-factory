@@ -5,14 +5,13 @@ Callaway & Sant'Anna (2021) decompose the ATT into cohort- and time-specific pie
 ```python
 from factor_factory.engines.did import estimate
 
-result = estimate(
+results = estimate(
     panel,
-    method="cs",
-    control_group="never_treated",  # or "not_yet_treated"
-    anticipation=0,
-    bootstrap=1000,
+    methods=("cs",),
+    control_group="never_treated",  # or "not_yet_treated" (the default)
+    cluster="borough",              # optional; default clusters by unit
 )
-print(result.summary_table())
+print(results.summary_table())
 ```
 
 ## When to use CS
@@ -26,16 +25,17 @@ print(result.summary_table())
 - `"never_treated"` — units never receiving the treatment. Preferred when such units exist.
 - `"not_yet_treated"` — units treated in the future serve as controls for earlier cohorts. Use when never-treated units don't exist.
 
-## Event-time aggregation
+## Aggregation
 
-```python
-result = estimate(panel, method="cs", event_time_agg="simple")
-# or: "calendar", "dynamic", "group", "overall"
-```
+The `cs` adapter reports the `"simple"` aggregation: the average of
+ATT(g,t) over post-treatment cells, weighted by cohort size. For the
+event-study aggregation (average of the post-treatment event-time
+effects), use `methods=("sa",)`, which keeps the full event-time curve
+in `result.meta["event_study_curve"]`.
 
 ## Caveats (per current adapter)
 
-- The CS adapter silently drops `cluster=` because the upstream `differences` package handles clustering via columns on the dataframe itself. Include your cluster column in the panel and `differences` picks it up.
+- Standard errors: with `cluster=None` or `"unit_id"` the SE is the upstream analytic influence-function SE, which is clustered at the unit level. Any other column (constant within unit) gives a cluster-robust SE from the influence function summed within clusters. Versions before 1.1.0 ignored `cluster=` here. See [DiD standard errors](did-standard-errors.md).
 - `period_kind ∉ {"timestamp", "integer"}` is rejected — float / ordinal periods aren't supported by the upstream.
 
 ## References

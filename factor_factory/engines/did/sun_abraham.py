@@ -33,15 +33,12 @@ that matches SA under standard assumptions.
 
 from __future__ import annotations
 
-from math import erf, sqrt
 from typing import Any
-
-import numpy as np
-import pandas as pd
 
 from ...tidy.panel import Panel
 from ._base import DidResult
-from .callaway_santanna import _derive_cohort_column, _rank_encode_periods
+from ._inference import UNIT_LEVEL, normal_ci_p
+from .callaway_santanna import _fit_attgt, _get_cell, _resolve_se
 
 
 class SunAbrahamEngine:
@@ -50,6 +47,13 @@ class SunAbrahamEngine:
     Wraps :class:`differences.ATTgt` with event-study aggregation.
     Expects the same Panel shape as CS (staggered-rollout DiD with
     ``TreatmentEvent`` set + ``period_kind`` ∈ {'timestamp', 'integer'}).
+
+    The reported ATT is the equal-weight average of the post-treatment
+    event-time effects. Its SE comes from the joint influence function
+    (``differences``' ``overall=True`` event aggregation), clustered by
+    unit for ``cluster=None`` / ``"unit_id"`` and by the named column
+    otherwise (units must nest in clusters). Before 1.1.0 the SE treated
+    the event-time estimates as independent and ignored ``cluster=``.
     """
 
     name = "sa"
@@ -84,56 +88,41 @@ class SunAbrahamEngine:
                 f"'integer'}}; got {panel.period_kind!r}."
             )
 
-        df, period_to_int = _rank_encode_periods(panel)
-        cohort = _derive_cohort_column(panel, period_to_int)
-        df = pd.DataFrame({outcome: df[outcome], "cohort": cohort.values}, index=df.index)
-
-        attgt = ATTgt(data=df, cohort_column="cohort")
-        attgt.fit(
-            formula=f"{outcome} ~ 1",
+        attgt, df, _cohort, units_sorted = _fit_attgt(
+            panel,
+            ATTgt,
+            outcome=outcome,
             est_method=est_method,
             control_group=control_group,
             boot_iterations=boot_iterations,
-            progress_bar=False,
         )
 
-        # Event-study aggregation — this is the Sun-Abraham IW estimator
-        # under the standard-assumptions overlap with CS.
+        # Event-study aggregation: the per-event-time curve (kept in meta,
+        # pre-treatment coefficients are the parallel-trends placebo
+        # checks) and its overall summary, the equal-weight average of
+        # the post-treatment (e >= 0) event-time effects. The overall
+        # SE comes from the joint influence function, so it accounts
+        # for the correlation between event-time estimates.
         agg = attgt.aggregate(type_of_aggregation="event")
-
-        # The upstream returns pre- AND post-treatment event-times. The ATT
-        # point estimate is the mean of POST-treatment dynamic effects
-        # (event_time >= 0). The pre-treatment coefficients are placebo
-        # checks — inspecting them is how SA evidences parallel trends.
-        if agg.index.inferred_type in ("integer", "floating"):
-            post_mask = agg.index >= 0
-            post_agg = agg.loc[post_mask] if post_mask.any() else agg
-        else:
-            post_agg = agg
-
-        att_col = post_agg["ATT"] if "ATT" in post_agg.columns else post_agg.iloc[:, 0]
-        att = float(att_col.mean())
-        se_col_name = "std_error" if "std_error" in post_agg.columns else None
-        if se_col_name and not post_agg[se_col_name].isna().all():
-            # SE of the average of independent event-time ATTs: sqrt(sum(se^2) / n^2).
-            n_events = len(post_agg)
-            se = float(np.sqrt((post_agg[se_col_name] ** 2).sum() / (n_events**2)))
-        else:
-            # Fallback: cross-event-time standard error of the mean (valid
-            # when upstream doesn't return per-event-time SEs, e.g. when
-            # bootstrap was not run).
-            n_events = max(int(len(post_agg)), 1)
-            se = float(att_col.std(ddof=1) / np.sqrt(n_events)) if n_events > 1 else float("nan")
-        lo = att - 1.96 * se if np.isfinite(se) else float("nan")
-        hi = att + 1.96 * se if np.isfinite(se) else float("nan")
-        z = att / se if se > 0 else float("nan")
-        p_value = float(2.0 * (1.0 - _phi(abs(z)))) if not np.isnan(z) else 1.0
+        overall = attgt.aggregate(type_of_aggregation="event", overall=True)
+        row = overall.iloc[0]
+        att = float(_get_cell(row, "ATT"))
+        se, se_method, n_clusters = _resolve_se(
+            panel,
+            attgt,
+            units_sorted,
+            attr="event_overall",
+            cluster=cluster,
+            upstream_se=float(_get_cell(row, "std_error")),
+            boot_iterations=boot_iterations,
+        )
+        ci, p_value = normal_ci_p(att, se)
 
         return DidResult(
             method=self.name,
             att=att,
             se=se,
-            ci_95=(lo, hi),
+            ci_95=ci,
             p_value=p_value,
             n=int(len(df)),
             diagnostics={
@@ -142,11 +131,9 @@ class SunAbrahamEngine:
                 "aggregation": "sun_abraham_iw",
                 "n_event_times": len(agg),
                 "upstream": "differences.ATTgt event-study aggregation",
+                "cluster": cluster if cluster is not None else UNIT_LEVEL,
+                "n_clusters": n_clusters,
+                "se_method": se_method,
             },
             meta={"event_study_curve": agg.to_dict(orient="records")},
         )
-
-
-def _phi(z: float) -> float:
-    """Standard-normal CDF via erf."""
-    return 0.5 * (1.0 + erf(z / sqrt(2.0)))

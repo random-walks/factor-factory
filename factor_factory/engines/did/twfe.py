@@ -10,8 +10,11 @@ from __future__ import annotations
 
 from typing import Any
 
+import pandas as pd
+
 from ...tidy.panel import Panel
 from ._base import DidResult
+from ._inference import PERIOD_LEVEL, UNIT_LEVEL, cluster_series
 
 
 class TwfeEngine:
@@ -19,6 +22,13 @@ class TwfeEngine:
 
     Citation: Wooldridge 2010 (Econometric Analysis of Cross Section
     and Panel Data, ch. 10) — the canonical TWFE write-up.
+
+    Standard errors: ``cluster=None`` gives heteroskedasticity-robust
+    (White) SEs. ``cluster="unit_id"`` clusters by unit,
+    ``cluster="period"`` by period, and any other column name clusters
+    on that column's values (one-way, via ``linearmodels``'
+    ``clusters=`` argument). Before 1.1.0 any non-``None`` value
+    clustered by unit regardless of the column named.
     """
 
     name = "twfe"
@@ -52,13 +62,20 @@ class TwfeEngine:
         y = df[[outcome]]
         x = df[[treatment]]
 
-        if cluster is not None:
-            cov_kwargs: dict[str, Any] = {
-                "cov_type": "clustered",
-                "cluster_entity": True,
-            }
-        else:
+        cov_kwargs: dict[str, Any]
+        if cluster is None:
             cov_kwargs = {"cov_type": "robust"}
+        elif cluster == UNIT_LEVEL:
+            cov_kwargs = {"cov_type": "clustered", "cluster_entity": True}
+        elif cluster == PERIOD_LEVEL:
+            cov_kwargs = {"cov_type": "clustered", "cluster_time": True}
+        else:
+            labels = cluster_series(df, cluster)
+            codes, _ = pd.factorize(labels)
+            cov_kwargs = {
+                "cov_type": "clustered",
+                "clusters": pd.DataFrame({cluster: codes}, index=df.index),
+            }
 
         model = PanelOLS(y, x, entity_effects=True, time_effects=True)
         result = model.fit(**cov_kwargs)
@@ -82,6 +99,8 @@ class TwfeEngine:
             p_value=p,
             n=n,
             diagnostics={
+                "cov_type": cov_kwargs["cov_type"],
+                "cluster": cluster,
                 "r_squared": float(result.rsquared),
                 "r_squared_within": float(result.rsquared_within),
             },

@@ -101,9 +101,26 @@ def estimate(
 ) -> DidResults:
     """Estimate the DiD effect under one or more methods.
 
-    The default method is ``"twfe"`` (TWFE via ``linearmodels``). Add
-    more by installing optional extras: ``factor-factory[did]`` adds
-    Callaway-Sant'Anna, Sun-Abraham, Borusyak-Jaravel-Spiess in v0.2+.
+    Methods are registry keys: ``"twfe"`` (two-way fixed effects),
+    ``"cs"`` (Callaway-Sant'Anna), ``"sa"`` (Sun-Abraham) and ``"bjs"``
+    (Borusyak-Jaravel-Spiess). TWFE, CS and SA need the
+    ``factor-factory[did]`` extra; BJS needs only numpy.
+
+    ``cluster`` names a column (or the ``"unit_id"`` / ``"period"``
+    index level) to cluster standard errors on. Every DiD engine honours
+    it as of 1.1.0:
+
+    - ``twfe``: one-way clustered SEs from ``linearmodels`` on that
+      column. ``cluster=None`` gives heteroskedasticity-robust SEs.
+    - ``bjs``: the BJS (2024) conservative cluster-robust variance.
+      ``cluster=None`` clusters by unit.
+    - ``cs`` / ``sa``: ``None`` or ``"unit_id"`` uses the upstream
+      unit-level influence-function SE; any other column sums the
+      influence function within clusters (units must nest in clusters).
+
+    Versions before 1.1.0 silently ignored ``cluster`` for ``cs``,
+    ``sa`` and ``bjs``, and clustered ``twfe`` by unit whatever column
+    was named.
     """
     outcome = outcome or panel.outcome_col
     if not methods:
