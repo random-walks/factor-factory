@@ -12,6 +12,34 @@ of them requires a major bump post-1.0.
 
 ## [Unreleased]
 
+Docs and package metadata only; no code changes.
+
+### Fixed
+
+- README and `docs/index.md` linked a Read the Docs site that does not
+  exist. The badge is gone, links point at the Markdown docs on GitHub
+  (absolute URLs, so they work on PyPI too), and the README says there
+  is no hosted docs site. `CITATION.cff` `url` follows.
+- README said jellycell has "the same license"; jellycell is
+  Apache-2.0 (factor-factory, nyc311 and nyc-geo-toolkit are MIT).
+- Engine-family count is 18, not 17. The DiD row lists the registry
+  keys (`cs`, `sa`, `bjs`) users actually pass.
+- The SDID "validated" line now reports the fixture result as it is
+  (4.535 vs a true 4.0, about two SEs high) and notes that the
+  jackknife drops only treated units.
+- Security / conduct contact address updated to
+  `albisburdige@protonmail.com` (`SECURITY.md`, `CODE_OF_CONDUCT.md`,
+  issue-template config).
+
+### Changed
+
+- Removed "the only production-grade Python implementations" and the
+  "Python-ecosystem gap closed" tags; the package is classified Alpha.
+- Author link and PyPI Homepage point at blaiseoss.com; `[project.urls]`
+  gains Documentation and Changelog.
+- Install snippets lead with `uv add`; the Claude Code slash-command
+  list moved out of the README (it lives in AGENTS.md / CLAUDE.md).
+
 ## [1.1.0] — 2026-12-06
 
 Fixes DiD standard errors: `cluster=` was silently ignored by `cs`,
