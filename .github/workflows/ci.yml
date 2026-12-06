@@ -33,6 +33,27 @@ jobs:
       - name: Run pytest
         run: uv run --no-project pytest -v
 
+  # The jobs above use `uv pip install`, which resolves fresh and ignores
+  # uv.lock: that is what catches drift for PyPI users. This job runs the
+  # same suite at the locked versions (what `make dev` / `uv sync` gets),
+  # so a lockfile refresh is tested too.
+  test-locked:
+    name: pytest + mypy (uv.lock / py3.12)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml\nuv.lock"
+      - name: Sync locked dependencies (did + survival + event-study + dev)
+        run: uv sync --frozen --python 3.12 --extra did --extra survival --extra event-study --extra dev
+      - name: mypy
+        run: uv run --frozen mypy factor_factory
+      - name: Run pytest
+        run: uv run --frozen pytest -v
+
   lint:
     name: ruff
     runs-on: ubuntu-latest
