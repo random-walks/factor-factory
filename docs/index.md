@@ -1,18 +1,18 @@
 # factor-factory
 
-A domain-agnostic factor-model + analysis-pipeline framework with first-class jellycell integration, a Protocol-based pluggable engine pattern, and first-class implementations of two methods the Python ecosystem was missing entirely:
+A domain-agnostic factor-model and analysis-pipeline framework. Engines plug in through a shared Protocol, results render through jellycell, and it includes Python implementations of two methods whose canonical versions are R packages:
 
-- **Synthetic Difference-in-Differences** (Arkhangelsky et al. 2021)
-- **Four-way Mediation Decomposition** (VanderWeele 2014)
+- **Synthetic Difference-in-Differences** (Arkhangelsky et al. 2021; R `synthdid`)
+- **Four-way mediation decomposition** (VanderWeele 2014; R `CMAverse`)
 
-The same `Panel` shape hosts NYC-civic data, finance event studies, clinical trials, agronomic dose-response, chemistry assays, climate anomaly studies, education-intervention evaluations, energy-meter data, marketing A/B tests, macroeconomic country panels, ecological biodiversity surveys, and social-network diffusion cascades. Add a new domain by writing extractors; add a new method by writing a ~150-LOC engine adapter that fits the Protocol.
+One `Panel` shape serves every domain; the synthetic conformance fixtures cover civic, finance, health, agriculture and more (see [supported domains](supported-domains.md)). Add a domain by writing extractors; add a method by writing an engine adapter (typically ~150 lines) that fits the Protocol.
 
 ## Install
 
 ```bash
-pip install factor-factory[did,survival,event-study]
-# or everything currently shipping:
-pip install factor-factory[all]
+uv add "factor-factory[did,survival,event-study]"   # or: pip install ...
+# or every engine family:
+uv add "factor-factory[all]"
 ```
 
 ## Scaffold a showcase
@@ -79,21 +79,6 @@ development/dev-setup
 development/testing
 ```
 
-## Status at a glance
+## Status
 
-| Layer | Status |
-|---|---|
-| Tidy layer (Panel, TreatmentEvent, RecordView, Provenance) | ✅ |
-| Diagnostics (SMD, parallel trends, residuals, assertions) | ✅ |
-| Engines: DiD (TWFE + Callaway-Sant'Anna) | ✅ |
-| Engines: Survival (KM + Cox PH) | ✅ |
-| Engines: Event Study (market-adjusted) | ✅ |
-| Engines: Synthetic DiD | ✅ |
-| Engines: Four-way Mediation | ✅ |
-| Jellycell integration (5 tearsheet renderers) | ✅ |
-| CI (pytest 3.12 + 3.13, ruff, mypy strict) | ✅ |
-| Cross-domain conformance fixtures (15 synthetic panels) | ✅ |
-| Sphinx + Read the Docs site | ✅ (you're reading it) |
-| PyPI release | ⏳ First tag imminent |
-
-Engine families landing in v0.2 → v1.12: RDD, SCM (+augmented, +matrix-completion), heterogeneous treatment effects (causal forests, X/R-learner, BCF), DoubleML, changepoint, STL/Prophet, panel regression (HDFE), inequality, spatial, reporting-bias, Hawkes, climate, diffusion. See [`docs/og_context/06_post_v0.1_roadmap.md`](https://github.com/random-walks/factor-factory/blob/main/docs/og_context/06_post_v0.1_roadmap.md) for the full batch plan.
+factor-factory is at 1.x on PyPI with 18 engine families (DiD, survival, event study, synthetic DiD, mediation, RDD, SCM, heterogeneous treatment effects, DoubleML, changepoint, STL, panel regression, spatial, inequality, reporting bias, Hawkes, climate and diffusion), the jellycell tearsheet renderers, and synthetic conformance fixtures across domains. CI runs pytest on Python 3.12 and 3.13 (Linux, macOS, Windows), ruff, mypy strict and a strict Sphinx build. These docs are not hosted yet; read them on GitHub or build them with `make docs`. The batch plan that got here is in [`docs/og_context/06_post_v0.1_roadmap.md`](https://github.com/random-walks/factor-factory/blob/main/docs/og_context/06_post_v0.1_roadmap.md).

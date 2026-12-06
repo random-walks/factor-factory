@@ -2,35 +2,34 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/factor-factory.svg)](https://pypi.org/project/factor-factory/)
 [![Python versions](https://img.shields.io/pypi/pyversions/factor-factory.svg)](https://pypi.org/project/factor-factory/)
-[![Documentation Status](https://readthedocs.org/projects/factor-factory/badge/?version=latest)](https://factor-factory.readthedocs.io/en/latest/)
 [![CI](https://github.com/random-walks/factor-factory/actions/workflows/ci.yml/badge.svg)](https://github.com/random-walks/factor-factory/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![mypy: strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy.readthedocs.io/en/stable/config_file.html#confval-strict)
 [![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
 
-A domain-agnostic factor-model + analysis-pipeline framework with a Protocol-based pluggable engine pattern, first-class [jellycell](https://github.com/random-walks/jellycell) integration, and the only production-grade Python implementations of **Synthetic Difference-in-Differences** (Arkhangelsky et al. 2021, AER) and the **Four-way Mediation Decomposition** (VanderWeele 2014, Epidemiology).
+A domain-agnostic factor-model and analysis-pipeline framework. Engines plug in through a shared Protocol, results render through [jellycell](https://github.com/random-walks/jellycell), and it includes Python implementations of **Synthetic Difference-in-Differences** (Arkhangelsky et al. 2021, AER) and the **four-way mediation decomposition** (VanderWeele 2014, Epidemiology), ported from the R packages synthdid and CMAverse.
 
-Authored by [Blaise Albis-Burdige](https://blaiseab.com/).
+Authored by [Blaise Albis-Burdige](https://blaiseoss.com/).
 
-The same `Panel` shape hosts NYC-civic data, finance event studies, clinical trials, agronomic dose-response, chemistry assays, climate anomaly studies, education-intervention evaluations, energy-meter data, marketing A/B tests, macroeconomic country panels, ecological biodiversity surveys, and social-network diffusion cascades. Add a new domain by writing extractors; add a new method by writing a ~150-LOC engine adapter that fits the Protocol.
+One `Panel` shape serves every domain. The synthetic conformance fixtures cover civic, finance, health, agriculture and more (see [supported domains](https://github.com/random-walks/factor-factory/blob/main/docs/supported-domains.md)). Add a domain by writing extractors; add a method by writing an engine adapter (typically ~150 lines) that fits the Protocol.
 
 ---
 
 ## Install
 
 ```bash
-# Default install — tidy layer + diagnostics + jellycell (no engines)
-pip install factor-factory
+# Default install: tidy layer + diagnostics + jellycell (no engines)
+uv add factor-factory            # or: pip install factor-factory
 
 # With specific engine families
-pip install factor-factory[did,survival,event-study]
+uv add "factor-factory[did,survival,event-study]"
 
-# Everything currently shipping
-pip install factor-factory[all]
+# Every engine family
+uv add "factor-factory[all]"
 ```
 
-Supports **Python 3.12+**. Dependency manager of choice is [`uv`](https://github.com/astral-sh/uv); `pip` works the same way.
+Supports **Python 3.12+**. `pip install` works the same way.
 
 ## Quick start
 
@@ -69,7 +68,7 @@ results = did_estimate(panel, methods=("twfe", "cs"), cluster="unit_id")
 print(results.summary_table())
 ```
 
-See the [getting-started guide](https://factor-factory.readthedocs.io/en/latest/getting-started.html) for cross-domain examples (finance event study, multi-arm RCT, agronomic dose-response, chemistry IC₅₀ assay, etc.).
+See the [getting-started guide](https://github.com/random-walks/factor-factory/blob/main/docs/getting-started.md) for cross-domain examples (finance event study, multi-arm RCT, agronomic dose-response, chemistry IC₅₀ assay, etc.).
 
 ---
 
@@ -81,7 +80,7 @@ raw records
 tidied panel
   ↓ diagnostics          factor_factory.diagnostics  SMD, parallel-trends, residuals, balance
 diagnostic-annotated panel
-  ↓ modeling             factor_factory.engines      17 engine families (see below)
+  ↓ modeling             factor_factory.engines      18 engine families (see below)
 modeling results
   ↓ reporting            factor_factory.jellycell    5 tearsheet renderers + scaffold CLI
                          factor_factory.reporting    Quarto (.qmd) alternative
@@ -89,7 +88,7 @@ modeling results
 
 Every engine family follows the same shape: a frozen `Result` dataclass + an `Engine` Protocol + a registry-backed `estimate()` dispatcher. Adapters wrap external packages (`linearmodels`, `differences`, `lifelines`, `rdrobust`, `pysyncon`, `econml`, `DoubleML`, `ruptures`, `sktime`, `pyfixest`, `esda`, `tick`, `ndlib`, …) or roll their own math when no canonical package exists.
 
-See the [design contracts](https://factor-factory.readthedocs.io/en/latest/design-contracts.html) for the data contract and the [reference architecture](https://factor-factory.readthedocs.io/en/latest/reference/architecture.html) page for the full engine-family contract.
+See the [design contracts](https://github.com/random-walks/factor-factory/blob/main/docs/design-contracts.md) for the data contract and the [reference architecture](https://github.com/random-walks/factor-factory/blob/main/docs/reference/architecture.md) page for the full engine-family contract.
 
 ---
 
@@ -99,11 +98,11 @@ Install the extras you need; unlisted adapters fail-fast with a crisp `ImportErr
 
 | Family | Adapters | Extra | Canonical citation |
 |---|---|---|---|
-| **DiD** | `twfe`, `callaway_santanna`, `sun_abraham`, `borusyak_jaravel_spiess` | `[did]` | Goodman-Bacon 2021 / Callaway-Sant'Anna 2021 / Sun-Abraham 2021 / Borusyak et al. 2024 |
+| **DiD** | `twfe`, `cs` (Callaway-Sant'Anna), `sa` (Sun-Abraham), `bjs` (Borusyak-Jaravel-Spiess); `cluster=` on all four ([SE notes](https://github.com/random-walks/factor-factory/blob/main/docs/cookbook/did-standard-errors.md)) | `[did]` | Goodman-Bacon 2021 / Callaway-Sant'Anna 2021 / Sun-Abraham 2021 / Borusyak et al. 2024 |
 | **Survival** | `kaplan_meier`, `cox_ph` (+ `strata=`) | `[survival]` | Kaplan-Meier 1958 / Cox 1972 |
 | **Event Study** | `market_adjusted`, `fama_french` (FF3/FF5/Carhart-4) | `[event-study]` | MacKinlay 1997 / Fama-French 1993 & 2015 |
-| **Synthetic DiD** | `sdid` — jackknife + placebo inference | (built-in) | **[Arkhangelsky et al. 2021 (AER)](https://doi.org/10.1257/aer.20190159)** — Python-ecosystem gap closed |
-| **Mediation** | `four_way` — CDE / INTref / INTmed / PIE + `sensitivity()` | (built-in) | **[VanderWeele 2014 (Epidemiology)](https://doi.org/10.1097/EDE.0000000000000121)** — Python-ecosystem gap closed |
+| **Synthetic DiD** | `sdid` — jackknife + placebo inference | (built-in) | **[Arkhangelsky et al. 2021 (AER)](https://doi.org/10.1257/aer.20190159)** |
+| **Mediation** | `four_way` — CDE / INTref / INTmed / PIE + `sensitivity()` | (built-in) | **[VanderWeele 2014 (Epidemiology)](https://doi.org/10.1097/EDE.0000000000000121)** |
 | **RDD** | `rd_robust` (sharp + fuzzy) | `[rdd]` | Calonico-Cattaneo-Titiunik 2014 |
 | **SCM** | `pysyncon`, `augmented`, `matrix_completion` | `[scm]` | Abadie et al. 2010 / Ben-Michael et al. 2021 / Athey et al. 2021 |
 | **Heterogeneous TE** | `causal_forest`, `bcf` | `[het-te]` | Wager-Athey 2018 / Hahn-Murray-Carvalho 2020 |
@@ -118,13 +117,13 @@ Install the extras you need; unlisted adapters fail-fast with a crisp `ImportErr
 | **Climate** | `mann_kendall` (+ Sen's slope) | (built-in) | Mann 1945 / Kendall 1948 |
 | **Diffusion** | `ndlib_sir` | `[diffusion]` | — |
 
-**17 engine families / 30+ adapters.** Use the `/engine-status` Claude Code slash-command (or inspect `factor_factory.engines.<family>.registry`) to see the live state.
+**18 engine families, 30+ adapters.** Inspect `factor_factory.engines.<family>.registry` for what is installed in your environment.
 
 ---
 
-## Python-ecosystem gaps closed
+## SDID and four-way mediation
 
-Two methods the Python ecosystem was missing entirely (canonical R packages, no maintained Python equivalent). Both shipped as first-class engines with the canonical paper + reference R-package linked in the engine docstring.
+Both methods have canonical R packages and, when these engines were written, no maintained Python equivalent. Each engine's docstring links the paper and the reference R package.
 
 ### `engines.sdid` — Synthetic Difference-in-Differences
 
@@ -132,7 +131,7 @@ Two methods the Python ecosystem was missing entirely (canonical R packages, no 
 >
 > Reference R implementation: [synthdid](https://synth-inference.github.io/synthdid/)
 
-SDID combines unit weights (synthetic-control style) with time weights and a weighted DiD estimator. It's a 2021 advance that addresses the parallel-trends fragility of vanilla DiD when units have heterogeneous trends. The R `synthdid` package is canonical; partial Python ports like `pysdid` are lightly maintained.
+SDID combines unit weights (synthetic-control style) with time weights and a weighted DiD estimator, which makes it less dependent on parallel trends than plain DiD when units have heterogeneous trends. The R `synthdid` package is canonical; partial Python ports like `pysdid` are lightly maintained.
 
 Our adapter:
 
@@ -142,7 +141,7 @@ Our adapter:
 - Supports **both** jackknife (AER §3.4 default) **and** placebo inference (preferred for single-treated-unit panels)
 - Returns unit weights + time weights so analysts can interrogate the synthetic control
 
-Validated against a known-ATT=4.0 fixture: recovers ATT=4.535 (SE=0.245).
+On the `sdid_block_treatment_panel` fixture (true ATT 4.0, five treated units with heterogeneous trends) it returns ATT 4.535 with jackknife SE 0.245, about two SEs above the truth on that draw. The jackknife currently drops only treated units (R `synthdid` drops every unit), so treat its SE as a lower bound.
 
 ### `engines.mediation.FourWayMediationEngine` — VanderWeele's four-way decomposition
 
@@ -172,7 +171,7 @@ Validates against a fixture with known components — recovers all four within 1
 
 ## Domain coverage
 
-Cross-domain conformance fixtures exercise the Panel contract across data shapes from NYC-civic to chemistry. See the [supported-domains page](https://factor-factory.readthedocs.io/en/latest/supported-domains.html) for the full matrix.
+Cross-domain conformance fixtures exercise the Panel contract across data shapes from NYC-civic to chemistry. These are synthetic panels, not real-world deployments. See the [supported-domains page](https://github.com/random-walks/factor-factory/blob/main/docs/supported-domains.md) for the full matrix.
 
 | Domain | Fixture | Engines that fit |
 |---|---|---|
@@ -200,44 +199,34 @@ GWAS / biobank-scale genetics is **deliberately out of scope** — scale, file f
 
 ## Documentation
 
-Full docs at **[factor-factory.readthedocs.io](https://factor-factory.readthedocs.io/)** (Sphinx + Furo + autodoc2).
+The docs are Markdown in [`docs/`](https://github.com/random-walks/factor-factory/tree/main/docs) (a Sphinx config is included: `make docs` builds them locally). There is no hosted docs site yet.
 
 | Page | Purpose |
 |---|---|
-| [Getting started](https://factor-factory.readthedocs.io/en/latest/getting-started.html) | Install, scaffold, build a Panel, run estimators, render manuscripts |
-| [Cookbook](https://factor-factory.readthedocs.io/en/latest/cookbook/did-twfe.html) | Per-adapter worked examples (DiD, Survival, Event Study, SDID, Mediation, RDD, SCM) |
-| [Supported domains](https://factor-factory.readthedocs.io/en/latest/supported-domains.html) | Domain matrix + extension patterns + GWAS-exclusion rationale |
-| [Design contracts](https://factor-factory.readthedocs.io/en/latest/design-contracts.html) | The canonical Panel data-shape contract |
-| [Jellycell integration](https://factor-factory.readthedocs.io/en/latest/jellycell-integration.html) | Cell conventions + tearsheet renderers |
-| [Reference / architecture](https://factor-factory.readthedocs.io/en/latest/reference/architecture.html) | 6-layer pipeline + dependency order |
-| [Reference / contracts](https://factor-factory.readthedocs.io/en/latest/reference/contracts.html) | Locked Panel / Engine Protocol / Tearsheet JSON snapshots |
-| [Reference / piggyback-map](https://factor-factory.readthedocs.io/en/latest/reference/piggyback-map.html) | Which upstream packages each adapter wraps |
-| [Migration v0 → v1](https://factor-factory.readthedocs.io/en/latest/migration/v0-to-v1.html) | Upgrade guide for downstream adopters |
-| [Contributing](CONTRIBUTING.md) | Dev setup + contract ceremony + PR checklist |
+| [Getting started](https://github.com/random-walks/factor-factory/blob/main/docs/getting-started.md) | Install, scaffold, build a Panel, run estimators, render manuscripts |
+| [Cookbook](https://github.com/random-walks/factor-factory/tree/main/docs/cookbook/) | Per-adapter worked examples (DiD, Survival, Event Study, SDID, Mediation, RDD, SCM) |
+| [Supported domains](https://github.com/random-walks/factor-factory/blob/main/docs/supported-domains.md) | Domain matrix + extension patterns + GWAS-exclusion rationale |
+| [Design contracts](https://github.com/random-walks/factor-factory/blob/main/docs/design-contracts.md) | The canonical Panel data-shape contract |
+| [Jellycell integration](https://github.com/random-walks/factor-factory/blob/main/docs/jellycell-integration.md) | Cell conventions + tearsheet renderers |
+| [Reference / architecture](https://github.com/random-walks/factor-factory/blob/main/docs/reference/architecture.md) | 6-layer pipeline + dependency order |
+| [Reference / contracts](https://github.com/random-walks/factor-factory/blob/main/docs/reference/contracts.md) | Locked Panel / Engine Protocol / Tearsheet JSON snapshots |
+| [Reference / piggyback-map](https://github.com/random-walks/factor-factory/blob/main/docs/reference/piggyback-map.md) | Which upstream packages each adapter wraps |
+| [Migration v0 → v1](https://github.com/random-walks/factor-factory/blob/main/docs/migration/v0-to-v1.md) | Upgrade guide for downstream adopters |
+| [Contributing](https://github.com/random-walks/factor-factory/blob/main/CONTRIBUTING.md) | Dev setup + contract ceremony + PR checklist |
 
 ---
 
 ## Contributing
 
-PRs welcome — especially new engine families. Factor-factory is an **adapter-first** framework: before writing engine math from scratch, consult the [piggyback map](https://factor-factory.readthedocs.io/en/latest/reference/piggyback-map.html). See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
-
-Claude Code users get slash-commands for common operations:
-
-```
-/engine-status    # 17-family status report
-/add-engine <family>   # scaffold a new engine family end-to-end
-/contract-check   # audit a diff against the three contract invariants
-/bump [patch|minor|major]   # bump version + roll CHANGELOG
-/release-check    # preflight before a tag push
-```
+PRs welcome — especially new engine families. Factor-factory is an **adapter-first** framework: before writing engine math from scratch, consult the [piggyback map](https://github.com/random-walks/factor-factory/blob/main/docs/reference/piggyback-map.md). See [CONTRIBUTING.md](https://github.com/random-walks/factor-factory/blob/main/CONTRIBUTING.md) for the full workflow, and [AGENTS.md](https://github.com/random-walks/factor-factory/blob/main/AGENTS.md) / [CLAUDE.md](https://github.com/random-walks/factor-factory/blob/main/CLAUDE.md) for coding-agent conventions and slash-commands.
 
 ## Citing
 
 If you use factor-factory in academic work, please cite:
 
 - **The engine-specific canonical paper(s)** — each adapter's docstring carries the DOI + reference R-package URL.
-- **This software record** — via [CITATION.cff](CITATION.cff) (Zenodo-compatible).
+- **This software record** — via [CITATION.cff](https://github.com/random-walks/factor-factory/blob/main/CITATION.cff) (Zenodo-compatible).
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Same license as sibling `random-walks` packages ([jellycell](https://github.com/random-walks/jellycell), [nyc311](https://github.com/random-walks/nyc311), [nyc-geo-toolkit](https://github.com/random-walks/nyc-geo-toolkit)).
+MIT. See [LICENSE](https://github.com/random-walks/factor-factory/blob/main/LICENSE). The sibling packages [nyc311](https://github.com/random-walks/nyc311) and [nyc-geo-toolkit](https://github.com/random-walks/nyc-geo-toolkit) are also MIT; [jellycell](https://github.com/random-walks/jellycell) is Apache-2.0.
