@@ -16,7 +16,7 @@ def _single_period_panel(values: list[float]) -> Panel:
     df = pd.DataFrame(
         {"unit_id": [f"u{i}" for i in range(n)], "period": [0] * n, "outcome": values}
     ).set_index(["unit_id", "period"])
-    df.sort_index(inplace=True)
+    df = df.sort_index()
     meta = PanelMetadata(
         outcome_cols=("outcome",),
         period_kind="integer",
@@ -63,7 +63,7 @@ def test_latent_em_runs() -> None:
             "exposure": exposures,
         }
     ).set_index(["unit_id", "period"])
-    df.sort_index(inplace=True)
+    df = df.sort_index()
     meta = PanelMetadata(
         outcome_cols=("outcome",),
         period_kind="integer",
