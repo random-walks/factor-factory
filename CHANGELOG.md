@@ -12,6 +12,8 @@ of them requires a major bump post-1.0.
 
 ## [Unreleased]
 
+## [1.1.1] — 2026-12-06
+
 Docs and package metadata only; no code changes.
 
 ### Fixed
@@ -676,7 +678,8 @@ First stable release; first PyPI publication.
 - LICENSE (MIT), `pyproject.toml` placeholder, `README.md`,
   `AGENTS.md`, `CLAUDE.md` (delegating to AGENTS.md).
 
-[unreleased]: https://github.com/random-walks/factor-factory/compare/v1.1.0...HEAD
+[unreleased]: https://github.com/random-walks/factor-factory/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/random-walks/factor-factory/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/random-walks/factor-factory/compare/v1.0.3...v1.1.0
 [1.0.3]: https://github.com/random-walks/factor-factory/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/random-walks/factor-factory/compare/v1.0.0...v1.0.2
